@@ -10,4 +10,4 @@ Recreació artística aproximada de la plaça de l’Església. Per fer proves l
 
 Three.js r160 i RGBELoader sota llicència MIT (THREE-LICENSE.txt).
 Recursos de Poly Haven (CC0, https://polyhaven.com/license). Cel i llum: https://polyhaven.com/a/kloppenheim_06
-Materials: https://polyhaven.com/a/rectangular_paving, https://polyhaven.com/a/white_sandstone_bricks, https://polyhaven.com/a/sandstone_blocks_04, https://polyhaven.com/a/grey_plaster, https://polyhaven.com/a/bark_platanus, https://polyhaven.com/a/cotton_jersey i https://polyhaven.com/a/wood_table_001.
+Materials: https://polyhaven.com/a/rectangular_paving, https://polyhaven.com/a/white_sandstone_bricks, https://polyhaven.com/a/sandstone_blocks_04, https://polyhaven.com/a/grey_plaster i https://polyhaven.com/a/cotton_jersey.

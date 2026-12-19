@@ -296,10 +296,10 @@ for(const part of [...body.children]){
 for(let s of [-1,1]){
 ball(head,0xeee3d7,s*.055,.194,-.147,.036,.014,.012);ball(head,0x281a14,s*.052,.193,-.157,.013,.014,.008)
 box(head,0x2a1812,s*.06,.218,-.144,.071,.014,.018).rotation.z=s*.16
-let leg=group(hero,s*.105,.865,0),knee=group(leg,0,-.415,0),arm=group(body,s*.227,1.332,0);let elbow=group(arm,0,-.294,0);limbs.push([leg,arm,s,knee,elbow])
+let leg=group(hero,s*.105,.865,0),knee=group(leg,0,-.415,0),arm=group(body,s*.227,1.332,0);let elbow=group(arm,0,-.294,0);let ankle=group(knee,0,-.351,0);limbs.push([leg,arm,s,knee,elbow,ankle])
 cloth(knee,pants,[[.073,-.358],[.08,-.29],[.082,-.265],[.075,-.24],[.084,-.225],[.075,-.075],[.088,0],[.075,.045],[0,.065]],1.12);cloth(leg,pants,[[0,-.475],[.085,-.433],[.082,-.38],[.102,-.14],[.109,-.02],[.096,.037],[0,.06]],1.12)
-ball(knee,black,0,-.351,-.042,.092,.083,.15);ball(knee,0xcbc8bf,0,-.412,-.046,.094,.036,.158)
-for(let j=0;j<4;j++)box(knee,0x545158,0,-.283-j*.009,-.092-j*.017,.094,.007,.009)
+ball(ankle,black,0,0,-.042,.092,.083,.15);ball(ankle,0xcbc8bf,0,-.061,-.046,.094,.036,.158)
+for(let j=0;j<4;j++)box(ankle,0x545158,0,.068-j*.009,-.092-j*.017,.094,.007,.009)
 cloth(arm,jersey,[[0,-.36],[.07,-.32],[.084,-.29],[.079,-.26],[.09,-.23],[.086,-.19],[.094,-.08],[.096,0],[.083,.047],[.05,.081],[0,.093]],1.07)
 cloth(elbow,jersey,[[.001,-.278],[.058,-.278],[.061,-.22],[.078,-.209],[.073,-.19],[.085,-.157],[.078,-.11],[.087,-.048],[.083,.012],[0,.063]],1.08)
 ball(elbow,skin,0,-.32,0,.046,.086,.055);ball(elbow,skin,-s*.034,-.302,-.04,.024,.044,.022)
@@ -345,7 +345,7 @@ const pt=new T.Vector3()
 function groundShadow(p){
  shadow.position.set(p.x+1.5,.032,p.z+3.45)
  hero.updateMatrixWorld(true)
- limbs.forEach(([l,a,s,k],i)=>{pt.set(0,-.418,-.044).applyMatrix4(k.matrixWorld);let foot=feet[i];foot.position.set(pt.x,.026,pt.z);foot.rotation.order="YXZ";foot.rotation.y=hero.rotation.y;foot.material.opacity=Math.max(0,1-pt.y*3)})
+ limbs.forEach(([l,a,s,k,e,shoe],i)=>{pt.set(0,-.097,-.044).applyMatrix4(shoe.matrixWorld);let foot=feet[i];foot.position.set(pt.x,.026,pt.z);foot.rotation.order="YXZ";foot.rotation.y=hero.rotation.y;foot.material.opacity=Math.max(0,1-pt.y*3)})
  ink.clearRect(0,0,256,256);ink.lineCap='round';ink.strokeStyle='#1b1924'
  function stroke(part,y,end,width){
   ink.beginPath()
@@ -363,7 +363,7 @@ let keys={},dx=0,dy=0,yaw=0,pitch=.157,v=0,t=0,last=0,stick,view,mx,my;
 function leap(){if(hero.position.y===0)v=5}
 onkeydown=e=>{keys[e.code]=1;if(e.code==='Space'&&!e.repeat)leap()};onkeyup=e=>keys[e.code]=0
 jump.onpointerdown=leap
-reset.onclick=()=>{R.shadowMap.needsUpdate=true;hero.position.set(-1.35,0,15);hero.rotation.y=yaw=v=speedNow=stride=0;pitch=.157}
+reset.onclick=()=>{R.shadowMap.needsUpdate=true;hero.position.set(-1.35,0,15);hero.rotation.y=yaw=v=t=speedNow=stride=0;pitch=.157}
 function move(e){let r=pad.getBoundingClientRect(),x=e.clientX-r.left-55,y=e.clientY-r.top-55,k=Math.max(36,Math.hypot(x,y));dx=x/k;dy=y/k;pad.firstChild.style.transform='translate('+dx*35+'px,'+dy*35+'px)'}
 pad.onpointerdown=e=>{stick=e.pointerId;pad.setPointerCapture(stick);move(e)}
 R.domElement.onpointerdown=e=>{view=e.pointerId;mx=e.clientX;my=e.clientY;R.domElement.setPointerCapture(view)}
@@ -457,23 +457,48 @@ let x=dx+!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft),z=dy+!!(ke
 function ok(x,z){return Math.abs(x)<18.99&&z<21.95&&z>(Math.abs(x)<3?-15.6:Math.abs(x)<11?-16.53:-21.95)&&!obstacles.some(([a,b,w,h])=>Math.abs(x-a)<w&&Math.abs(z-b)<h)}
 speedNow+=(speed-speedNow)*(1-Math.exp(-dt*13))
 let oldX=p.x,oldZ=p.z
-if(n){let a=yaw+Math.atan2(-x,-z),X=p.x-sin(a)*dt*speedNow,Z=p.z-cos(a)*dt*speedNow;if(ok(X,p.z))p.x=X;if(ok(p.x,Z))p.z=Z;let d=a-hero.rotation.y;hero.rotation.y+=Math.atan2(sin(d),cos(d))*Math.min(1,dt*15)}
+if(n){
+ const heading=yaw+Math.atan2(-x,-z)
+ const delta=Math.atan2(sin(heading-hero.rotation.y),cos(heading-hero.rotation.y))
+ hero.rotation.y+=T.MathUtils.clamp(delta,-dt*22,dt*22)
+ // Pivot first when the player reverses direction.
+ const distance=dt*speedNow*Math.max(0,cos(heading-hero.rotation.y))
+ const X=p.x-sin(heading)*distance,Z=p.z-cos(heading)*distance
+ if(ok(X,p.z))p.x=X
+ if(ok(p.x,Z))p.z=Z
+}
 v-=13*dt;p.y=Math.max(0,p.y+v*dt);if(!p.y)v=0
 let pace=dt?Math.hypot(p.x-oldX,p.z-oldZ)/dt:0
 stride+=(pace-stride)*(1-Math.exp(-dt*16))
 let run=T.MathUtils.clamp((stride-2)/3,0,1),walk=Math.min(1,stride/1.6)
-t+=dt*(5.2+stride*1.04)*walk
-body.position.y=.006*sin(ms*.003)+walk*(.026+.024*run)*(-cos(2*t))
-body.rotation.y=.105*sin(t)*walk
-body.rotation.x=-(.033+.067*run)*walk
+// Local forward is -Z. Positive hip rotation advances the thigh, negative knee rotation folds the shin back.
+let cycle=1.28+run*1.22,stance=.5-.20*run
+if(!p.y)t=(t+pace*dt/cycle)%1
+const phase=(t+.25)% .5
+const dip=Math.min(1,Math.abs(phase-.25)*2/stance)
+const hips=p.y?0:walk*(-.012+.036*run-(.064+.063*run)*dip*dip)
+body.position.y=hips+.004*sin(ms*.003)*(1-walk)
+body.rotation.y=-.095*cos(2*pi*t)*walk
+body.rotation.x=-(.033+.097*run)*walk
 body.position.z=-body.rotation.x*.89
-for(let [l,a,s,k,e] of limbs){
- let swing=s*sin(t),lift=Math.max(0,-s*cos(t)),bend=walk*(.11+lift*(.72+.65*run))
- k.rotation.x=p.y?.8+s*.29:bend
- l.rotation.x=p.y?-.43+s*.45:swing*walk*(.49+.26*run)-bend*.43
- a.rotation.x=.15-walk*swing*(.39+.31*run)+run*.33
+for(let [l,a,s,k,e,shoe] of limbs){
+ // The supporting foot moves back in local space exactly as far as the pelvis travels.
+ let u=(t+(s<0?.5:0)+1.5+stance/2)%1
+ let q=Math.max(0,(u-stance)/(1-stance))
+ let reach=cycle*stance*.5
+ let forward=walk*(u<=stance?reach-u*cycle:-reach*cos(pi*q))
+ let lift=walk*(.116+.255*run)*sin(pi*q)**2
+ l.position.y=.865+hips
+ let down=l.position.y-.097-lift
+ const upper=.415,lower=.351
+ const angle=Math.acos(T.MathUtils.clamp((forward*forward+down*down-upper*upper-lower*lower)/(2*upper*lower),-1,1))
+ k.rotation.x=p.y?-1.03+s*.32:-angle
+ l.rotation.x=p.y?.52+s*.46:Math.atan2(forward,down)+Math.atan2(lower*sin(angle),upper+lower*cos(angle))
+ shoe.rotation.x=p.y?-.16:-(l.rotation.x+k.rotation.x)-lift*1.42
+ let swing=forward/reach
+ a.rotation.x=-.14-swing*(.42+.26*run)-run*.32
  a.rotation.z=s*(p.y?.97:.106)
- e.rotation.x=-.24-.24*walk-.7*run+.09*walk*swing
+ e.rotation.x=.25+.23*walk+.79*run-.075*swing
 }
 if(stride>.001||p.y||previousMotion||R.shadowMap.needsUpdate)groundShadow(p)
 

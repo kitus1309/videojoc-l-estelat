@@ -2,19 +2,19 @@ const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(61,1,.04,130),R=new T.WebG
 document.body.append(R.domElement);
 const loader=new T.TextureLoader()
 let high=!matchMedia('(pointer:coarse)').matches
-S.fog=new T.FogExp2(0xffe6c6,.010)
+S.fog=new T.FogExp2(0xffce98,.008)
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.04
-let sky=loader.load('art/sky.webp',m=>{m.mapping=T.EquirectangularReflectionMapping;m.colorSpace=T.SRGBColorSpace;S.background=m;S.backgroundIntensity=1.08})
+let sky=loader.load('art/sky.webp',m=>{m.colorSpace=T.SRGBColorSpace})
 new RGBELoader().load('art/light.hdr',m=>{m.mapping=T.EquirectangularReflectionMapping;S.environment=m})
-S.add(new T.HemisphereLight(0xc8ddff,0xfac798,.86))
-let sun=new T.DirectionalLight(0xffdfbf,4.1);sun.position.set(-32,26,19);S.add(sun)
+S.add(new T.HemisphereLight(0xb6d4ff,0xffbd9b,1.15))
+let sun=new T.DirectionalLight(0xffb467,6.1);sun.position.set(-17,16,-40);S.add(sun)
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-31,right:31,top:31,bottom:-31,near:.1,far:100});sun.shadow.normalBias=.018;sun.shadow.bias=-.0002
 function resize(){C.aspect=innerWidth/innerHeight;C.fov=C.aspect<.8?76:65;C.updateProjectionMatrix();R.setPixelRatio(Math.min(high?1.5:1,devicePixelRatio));R.setSize(innerWidth,innerHeight)}
 function mode(){R.shadowMap.needsUpdate=true;let n=Math.min(R.capabilities.maxTextureSize,high?4096:1536);sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}quality.textContent=high?'ALTA':'FLUIDA';resize()}
 quality.onclick=()=>{high=!high;mode()};onresize=resize;mode()
 function surface(name,u,v,tint=0xffffff,depth=.7){
 function map(s){let m=loader.load('art/'+name+'_'+s+'.webp');m.wrapS=m.wrapT=T.RepeatWrapping;m.repeat.set(u,v);m.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());if(s==='diff')m.colorSpace=T.SRGBColorSpace;return m}
-return new T.MeshStandardMaterial({map:map('diff'),normalMap:map('nor_gl'),normalScale:new T.Vector2(depth,depth),roughnessMap:name==='white_sandstone_bricks'?null:map('rough'),roughness:name==='white_sandstone_bricks'?0.88:1,color:tint,envMapIntensity:.35})}
+return new T.MeshStandardMaterial({map:map('diff'),normalMap:map('nor_gl'),normalScale:new T.Vector2(depth,depth),roughnessMap:name==='white_sandstone_bricks'?null:map('rough'),roughness:name==='white_sandstone_bricks'?0.88:1,color:tint,envMapIntensity:.28})}
 let seed=123,rand=()=> (seed=seed*16807%2147483647)/2147483647;
 const mats={},cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,18,12),world=new T.Group;S.add(world)
 function group(p,x,y,z){let a=new T.Group;p.add(a);a.position.set(x,y,z);return a}
@@ -32,7 +32,7 @@ function disk(p,c,x,y,z,r){pole(p,c,x,y,z,r,.09,r,40).rotation.x=pi/2}
 function arch(p,x,y,z,r,h,c){box(p,c,x,y+h/2,z,2*r,h,.09);disk(p,c,x,y+h,z,r)}
 const pale=stone.clone();pale.color.setRGB(1.48,1.42,1.35)
 box(church,pale,0,6.65,-9,21,13.3,18)
-for(let i=-16;i<=16;i++){let h=3.48-Math.abs(i)*.206;box(church,cream,i*.31,13.3+h/2,-.16,.32,h,.4)}
+for(let i=-16;i<=16;i++){let h=3.77-Math.abs(i)*.206;box(church,cream,i*.31,13.3+h/2,-.16,.32,h,.4)}
 function rose(x,y,z,r){
 let a=group(church,x,y,z);a.scale.setScalar(r)
 disk(a,trim,0,0,.03,1.08);disk(a,dark,0,0,.095,.98)
@@ -60,7 +60,17 @@ box(church,dark,0,2,.56,.045,4,.065)
 box(church,cream,0,17.42,0,.19,1.71,.2);box(church,cream,0,17.62,0,1.04,.19,.2)
 for(let i=0;i<3;i++)box(church,cream,0,.067+.122*i,1.48-i*.35,5.55,.14,1)
 for(let z=-15;z<19;z+=4.4)box(world,trim,0,.002,z,28,.009,.123)
-let glass=new T.MeshStandardMaterial({color:0x7690a1,roughness:.19,metalness:.61,envMapIntensity:1.6})
+let glass=new T.MeshStandardMaterial({color:0x465964,roughness:.19,metalness:.48,envMapIntensity:.91})
+const halo=document.createElement('canvas');halo.width=halo.height=128
+const pen=halo.getContext('2d'),glow=pen.createRadialGradient(64,64,0,64,64,64)
+for(const [r,a] of [[0,1],[.12,.66],[.28,.27],[.56,.087],[1,0]])glow.addColorStop(r,'rgba(255,154,58,'+a+')')
+pen.fillStyle=glow;pen.fillRect(0,0,128,128)
+const flare=new T.SpriteMaterial({map:new T.CanvasTexture(halo),blending:T.AdditiveBlending,depthWrite:false,transparent:true,toneMapped:false})
+const lit=new T.MeshStandardMaterial({color:0x9a7155,emissive:0xff9a42,emissiveIntensity:1.26})
+function glowAt(x,y,z,scale){
+ const glow=new T.Sprite(flare);glow.position.set(x,y,z);glow.scale.set(scale,scale,1);S.add(glow)
+}
+
 let bulb=new T.MeshBasicMaterial({color:0xffe6a3,toneMapped:false})
 let flowers=[0xc52c3b,0xf17b61,0xaf2350]
 function planter(a,x,y){
@@ -108,6 +118,26 @@ let f=group(a,k*3,y,0);f.rotation.z=Math.atan((rise-4.4*k)/3)
 box(f,0x5c6e2d,0,0,0,.23,.041,.046)
 for(let s of [-1,1]){let l=.11+.62*sin(k*pi);let blade=box(f,[0x597330,0x425c29,0x838b3d][i%3],.09,-.105,s*l*.39,.112,.027,l);blade.rotation.x=s*.38;blade.rotation.y=s*.48}
 }}}
+const shutterPaint=[0x39544b,0x59483c,0x3e515e,0x677564,0x534135].map(color=>{
+ let m=new T.MeshStandardMaterial({color,roughness:.82})
+ m.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec2 slat;\n'+shader.vertexShader.replace('#include <project_vertex>','slat=uv;\n#include <project_vertex>')
+ shader.fragmentShader='varying vec2 slat;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ #include <color_fragment>
+ float lip=fract(slat.y*25.);
+ if(slat.x>.1&&slat.x<.9&&slat.y>.05&&slat.y<.95)diffuseColor.rgb*=.46+.76*smoothstep(.03,.93,lip);
+ `)
+ }
+ return m
+})
+for(const x of [-14.45,14.45]){
+ for(let z=-15;z<17;z+=6){
+ box(world,dark,x,.021,z,.36,.025,.66)
+ for(let i=-4;i<=4;i++)box(world,trim,x,.038,z+i*.07,.328,.016,.018)
+ }
+ box(world,trim,x*.98,.032,0,.24,.079,33.5)
+}
+
 for(let j=0;j<4;j++){
 let side=group(world,0,0,0);side.rotation.y=j*pi/2
 for(let i=-4;i<=4;i++){
@@ -120,12 +150,24 @@ box(a,cream,0,h-.23,.06,6,.16,.34)
 box(a,0xb95738,0,h,-3,6.2,.36,6.5)
 box(a,cream,0,3,0,6,.22,.35)
 arch(a,0,0,.1,1,1.8,wood)
+obj(a,new T.TorusGeometry(1.055,.084,6,22,pi),cream,0,1.8,.14)
+for(let sign of [-1,1]){
+ box(a,trim,sign*1.065,.91,.14,.135,1.82,.22)
+ for(let y of [.5,1.32]){
+ box(a,0x301f1b,sign*.494,y,.152,.83,.72,.025)
+ box(a,wood,sign*.494,y,.178,.76,.638,.035)
+ }
+ ball(a,0x996c38,sign*.12,.91,.224,.042,.042,.056)
+}
+box(a,0x2a211e,0,1.37,.166,.024,2.73,.038)
+box(a,cream,0,.078,.28,2.32,.15,.41)
+for(let n=0;n<6;n++)box(a,0x261d1b,0,1.811,.153,1.9,.031,.034).rotation.z=n*pi/6
 for(let x of [-1.76,1.76])for(let y=1.5;y<h-.7;y+=2.7){
-box(a,cream,x,y,.08,1.44,2,.15);box(a,glass,x,y,.17,1.2,1.8,.12)
+box(a,cream,x,y,.08,1.44,2,.15);box(a,sin(x*13+y*6+i*27+j*34)>.38?lit:glass,x,y,.17,1.2,1.8,.12)
 box(a,wood,x,y,.245,.046,1.81,.035)
 box(a,wood,x,y+.31,.245,1.2,.055,.034)
 box(a,trim,x,y-.95,.17,1.57,.1,.38)
-for(let s of [-1,1])box(a,[0x39544b,0x59483c,0x3e515e][Math.abs(i)%3],x+s*.84,y,.23,.44,1.8,.14)
+for(let s of [-1,1])box(a,shutterPaint[Math.abs(i+j*3)%5],x+s*.84,y,.23,.44,1.8,.14)
 if(y>2){if(rand()<.24)planter(a,x,y-.75);box(a,cream,x,y-.95,.45,2,.13,.95);box(a,dark,x,y-.16,.9,2,.08,.08);for(let n=-4;n<=4;n++)box(a,dark,x+n*.23,y-.55,.9,.038,.8,.038)}
 }
 if(rand()<.4){box(a,0xffca38,1.75,3.54,1,1.36,1.28,.04);for(let n=-1.5;n<=1.5;n++)box(a,0xcf2227,1.75+n*.3,3.54,1.03,.15,1.28,.03)}
@@ -136,16 +178,66 @@ pole(a,bark,0,2,0,.29,4,.125)
 for(let i=0;i<9;i++){
 let f=group(a,0,2.4+rand(),0);f.rotation.y=i*2.39
 pole(f,bark,.73,.9,0,.126,2.55,.04,7).rotation.z=-.66
-for(let j=0;j<39;j++){
-let l=obj(f,twig,leaves,1.5+rand()*2-1,1.65+rand()*2.4,rand()*2.5-1.25,1.24,1.24,1)
+for(let j=0;j<31;j++){
+let l=obj(f,twig,leaves,1.4+rand()*3-1.5,1.37+rand()*2.8,rand()*2.8-1.4,1.13,1.06,1)
 l.rotation.set(rand()*pi,rand()*pi,rand()*pi)
 }}
 let b=group(world,s*12,0,z)
 for(let j=-2;j<=2;j++)box(b,0x995031,j*.14,.52,0,.125,.11,2.9)
 for(let j=0;j<3;j++)box(b,0x995031,s*.34,.7+j*.16,0,.11,.14,2.9)
 for(let j of [-1,1])box(b,dark,0,.25,j,.5,.5,.13)
-let l=group(world,s*13,0,z+2.6);pole(l,dark,0,.33,0,.195,.66,.146);pole(l,dark,0,3.65,0,.22,.11,.25);for(let n=0;n<4;n++){let q=n*pi/2;pole(l,dark,.24*sin(q),4,.24*cos(q),.028,.7,.027)}pole(l,dark,0,1.85,0,.11,3.7,.06);pole(l,bulb,0,4,0,.22,.66,.34,4);pole(l,dark,0,4.48,0,.49,.33,.06,4)
+glowAt(s*13,4,z+2.6,2.95);let l=group(world,s*13,0,z+2.6);pole(l,dark,0,.33,0,.195,.66,.146);pole(l,dark,0,3.65,0,.22,.11,.25);for(let n=0;n<4;n++){let q=n*pi/2;pole(l,dark,.24*sin(q),4,.24*cos(q),.028,.7,.027)}pole(l,dark,0,1.85,0,.11,3.7,.06);pole(l,bulb,0,4,0,.22,.66,.34,4);pole(l,dark,0,4.48,0,.49,.33,.06,4)
 }
+const brass=new T.MeshStandardMaterial({color:0xaa7441,roughness:.36,metalness:.64})
+const cut=0x938271
+const rimStone=0xc6b49b
+const darkOak=0x342421
+for(let s of [-1,1]){
+ let tx=5.64*s
+ for(let [y,r,h] of [[13.53,2.38,.21],[13.84,2.24,.19],[20.76,2.12,.1],[20.99,2.21,.13],[21.5,2.09,.11],[25.08,2.1,.16],[25.53,1.3,.14],[27.67,1.23,.12]]){
+  pole(church,rimStone,tx,y,-1.05,r,h,r,8).rotation.y=pi/8
+ }
+ for(let j=0;j<8;j++){
+  const pil=group(church,tx,0,-1.05);pil.rotation.y=(j+.5)*pi/4
+  pole(pil,cream,0,23.28,1.99,.11,3.55)
+  pole(pil,cut,0,24.01,1.99,.169,.17)
+  pole(pil,rimStone,0,26.61,1.12,.074,2.03)
+  const bay=group(church,tx,0,-1.05);bay.rotation.y=j*pi/4
+  for(let [cy,r,z] of [[24.09,.59,1.962],[27.12,.32,1.15]]){
+   obj(bay,new T.TorusGeometry(r,.052,6,18,pi),rimStone,0,cy,z)
+  }
+  for(let k of [-1,1])box(bay,cut,k*.59,22.77,1.94,.085,2.66,.14)
+ }
+ for(let k of [-1,1]){
+  const bx=tx+k*1.95
+  for(let [y,w,h] of [[.44,.68,.88],[.97,.59,.13],[1.14,.49,.09],[5.75,.47,.12],[10.78,.44,.17],[13.5,.51,.21]]){
+   box(church,rimStone,bx,y,1.026,w,h,.47)
+  }
+  for(let n=0;n<3;n++)box(church,cream,bx,3.43+n*4,.99,.38-.055*n,4,.34)
+  for(let n=0;n<3;n++)box(church,brass,tx+k*.43,6.83+n*.91,1.08,.61,.034,.045)
+ }
+ box(church,rimStone,tx,5.87,1.03,2.08,.15,.25)
+ box(church,trim,tx,5.73,1.04,1.88,.11,.21)
+ box(church,cut,s*6.46,.42,.27,7.89,.83,.5)
+ box(church,rimStone,s*6.46,.9,.29,7.89,.12,.58)
+ box(church,rimStone,s*9.24,13.3,.16,2.7,.28,.42)
+ for(let n=0;n<9;n++)box(church,trim,s*(8.07+n*.27),13.02,.16,.135,.21,.23)
+ for(let n=0;n<7;n++)box(church,darkOak,s*(.092+.198*n),1.85,.495,.014,3.24,.025)
+ obj(church,new T.TorusGeometry(.098,.019,7,18),brass,s*.259,1.64,.613)
+ for(let r of [1.71,1.92,2.13]){
+  if(s>0)obj(church,new T.TorusGeometry(r,.089,7,36,pi),rimStone,0,3.38,.51)
+  box(church,rimStone,s*r,3.34,.49,.24,.21,.29)
+  box(church,cut,s*r,.51,.48,.26,.48,.31)
+ }
+}
+for(let r of [2.4,2.57])obj(church,new T.TorusGeometry(r,.092,8,56),rimStone,0,9,.195)
+for(let j=0;j<16;j++){
+ let a=j*pi/8
+ box(church,cut,2.54*sin(a),9+2.54*cos(a),.2,.086,.31,.17).rotation.z=-a
+ let lead=group(church,0,9,.206);lead.rotation.z=a
+ box(lead,brass,0,1.39,0,.033,1.9,.027)
+}
+
 // Agrupa la geometria estàtica per material per reduir les crides de dibuix.
 world.updateMatrixWorld(true)
 let batches=new Map
@@ -153,29 +245,58 @@ world.traverse(o=>{if(!o.isMesh)return;let a=batches.get(o.material)||[[],[],[]]
 S.remove(world)
 for(let [m,a] of batches){let g=new T.BufferGeometry;['position','normal','uv'].forEach((k,i)=>g.setAttribute(k,new T.Float32BufferAttribute(a[i],i===2?2:3)));let mesh=new T.Mesh(g,m);mesh.castShadow=mesh.receiveShadow=true;S.add(mesh)}batches.clear()
 let hero=group(S,-1.35,0,15),body=group(hero,0,0,0),black=0x14151a,skin=0xd58b61,red=0xe4142a,limbs=[]
-let jersey=surface('cotton_jersey',3,2,0xffffff,.5);jersey.map=null;jersey.color.set(0x22232a)
+let jersey=surface('cotton_jersey',3,2,0xffffff,.5);jersey.map=null;jersey.color.set(0x30313a)
 let hat=jersey.clone();hat.color.set(0xdf0a18)
-let pants=jersey.clone();pants.color.set(0x383a41)
+let pants=jersey.clone();pants.color.set(0x44464e)
 function cloth(p,m,rings,depth=1){
 let g=new T.LatheGeometry(rings.map(([r,y])=>new T.Vector2(r,y)),36),v=g.attributes.position
 for(let i=0;i<v.count;i++){let x=v.getX(i),y=v.getY(i),z=v.getZ(i),w=1+.022*sin(26*x+11*y)+.015*cos(36*y+15*z);v.setXYZ(i,x*w,y,z*w*depth)}
 g.computeVertexNormals();return obj(p,g,m,0,0,0)}
 cloth(body,jersey,[[.001,.79],[.197,.79],[.205,.87],[.23,.89],[.225,.91],[.24,.94],[.213,1.04],[.218,1.14],[.25,1.32],[.225,1.39],[.1,1.47],[0,1.47]],.77)
-ball(body,jersey,0,1.332,.115,.213,.16,.122).rotation.x=.4
+const head=group(body,0,1.435,-.016)
+head.scale.set(.81,.9,.845)
+const hood=cloth(body,jersey,[[.001,1.095],[.068,1.115],[.124,1.16],[.162,1.2],[.173,1.218],[.167,1.237],[.195,1.286],[.192,1.304],[.211,1.339],[.201,1.396],[.169,1.436],[.01,1.45]],.52)
+hood.position.z=.131
+for(const fabric of [hat,jersey,pants]){
+ fabric.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+ float rim=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
+ vec3 nW=inverseTransformDirection(normal,viewMatrix);
+ outgoingLight+=rim*(vec3(.029,.039,.061)+vec3(.55,.21,.057)*max(0.,dot(nW,normalize(vec3(-.6,.65,-.4)))));
+ #include <opaque_fragment>`)
+ }
+}
+
 for(let j=0;j<3;j++){let ring=obj(body,new T.TorusGeometry(.164+j*.009,.033,9,38),jersey,0,1.435-j*.023,.055);ring.rotation.x=1.27-j*.11}
 ball(body,skin,0,1.603,0,.148,.183,.16)
-ball(body,0x362017,0,1.65,.029,.163,.164,.16)
-for(let i=0;i<36;i++){let a=i*2*pi/36;ball(body,i%3?0x321f17:0x492c1d,.143*sin(a),1.654+rand()*.028,.146*cos(a)+.025,.032,.048+rand()*.034,.043).rotation.z=.34}
+ball(body,0x362017,0,1.65,.039,.163,.164,.16)
+for(let i=0;i<36;i++){let a=i*2*pi/36;ball(body,i%3?0x321f17:0x492c1d,.143*sin(a),1.654+rand()*.028+.036*Math.max(0,-cos(a)),.146*cos(a)+.025,.032,.048+rand()*.034,.043).rotation.z=.34}
 ball(body,jersey,0,1.519,-.026,.155,.105,.167)
 cloth(body,jersey,[[.13,1.431],[.149,1.46],[.14,1.5],[.157,1.54],[.153,1.575]],1.07)
 pole(body,jersey,0,1.744,0,.181,.079,.18,40).scale.z=1.08
-let cap=cloth(body,hat,[[.17,1.775],[.178,1.797],[.191,1.808],[.184,1.827],[.182,1.868],[.165,1.91],[.137,1.941],[.08,1.959],[0,1.972]],1.1)
-ball(body,hat,.128,1.886,.059,.161,.094,.156).rotation.z=-.42
-ball(body,hat,.217,1.824,.092,.084,.116,.116).rotation.z=.44
+// Sweep the wool cap along a bent centre line.
+const outline=[[0,1.77,.172,.192],[0,1.793,.193,.206],[.003,1.815,.188,.2],[.014,1.847,.195,.197],[.032,1.884,.196,.188],[.065,1.908,.175,.174],[.12,1.914,.143,.151],[.176,1.903,.113,.132],[.212,1.87,.091,.119],[.235,1.832,.079,.102],[.248,1.79,.069,.089],[.251,1.753,.05,.061],[.25,1.734,.002,.003]]
+const knit=new T.PlaneGeometry(1,1,44,outline.length-1)
+for(let j=0;j<outline.length;j++){
+ let [cx,cy,w,d]=outline[j],tilt=Math.max(0,j-3)*.338
+ for(let i=0;i<=44;i++){
+  let a=i*pi/22,f=1+.036*sin(a*5+j*.7)+.018*cos(a*9-j*.42)
+  knit.attributes.position.setXYZ(j*45+i,cx+w*cos(a)*cos(tilt)*f,cy-w*cos(a)*sin(tilt)*f,.009*j+d*sin(a)*f)
+ }
+}
+knit.computeVertexNormals()
+hat.side=T.DoubleSide
+obj(body,knit,hat,0,0,0)
+for(const part of [...body.children]){
+ if(part===head||part===hood||!part.isMesh)continue
+ if(part.position.y>1.5||part===body.children[body.children.length-1]||part.geometry.type==='LatheGeometry'&&part.geometry.attributes.position.getY(0)>1.42){
+  head.add(part);part.position.y-=1.435
+ }
+}
 for(let s of [-1,1]){
-ball(body,0xeee3d7,s*.055,1.629,-.147,.036,.014,.012);ball(body,0x281a14,s*.052,1.628,-.157,.013,.014,.008)
-box(body,0x2a1812,s*.06,1.653,-.144,.071,.014,.018).rotation.z=s*.16
-let leg=group(hero,s*.105,.865,0),knee=group(leg,0,-.415,0),arm=group(body,s*.241,1.332,0);let elbow=group(arm,0,-.294,0);limbs.push([leg,arm,s,knee,elbow])
+ball(head,0xeee3d7,s*.055,.194,-.147,.036,.014,.012);ball(head,0x281a14,s*.052,.193,-.157,.013,.014,.008)
+box(head,0x2a1812,s*.06,.218,-.144,.071,.014,.018).rotation.z=s*.16
+let leg=group(hero,s*.105,.865,0),knee=group(leg,0,-.415,0),arm=group(body,s*.227,1.332,0);let elbow=group(arm,0,-.294,0);limbs.push([leg,arm,s,knee,elbow])
 cloth(knee,pants,[[.073,-.358],[.08,-.29],[.082,-.265],[.075,-.24],[.084,-.225],[.075,-.075],[.088,0],[.075,.045],[0,.065]],1.12);cloth(leg,pants,[[0,-.475],[.085,-.433],[.082,-.38],[.102,-.14],[.109,-.02],[.096,.037],[0,.06]],1.12)
 ball(knee,black,0,-.351,-.042,.092,.083,.15);ball(knee,0xcbc8bf,0,-.412,-.046,.094,.036,.158)
 for(let j=0;j<4;j++)box(knee,0x545158,0,-.283-j*.009,-.092-j*.017,.094,.007,.009)
@@ -218,11 +339,11 @@ let speedNow=0,stride=0
 const shade=document.createElement('canvas');shade.width=shade.height=256
 const ink=shade.getContext('2d'),texture=new T.CanvasTexture(shade)
 texture.generateMipmaps=false;texture.minFilter=T.LinearFilter
-const shadow=obj(S,twig,new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.46,depthWrite:false}),0,.032,0,7,7,1)
+const shadow=obj(S,twig,new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.46,depthWrite:false}),0,.032,0,10,10,1)
 shadow.rotation.x=-pi/2
 const pt=new T.Vector3()
 function groundShadow(p){
- shadow.position.set(p.x+1.6,.032,p.z-1)
+ shadow.position.set(p.x+1.5,.032,p.z+3.45)
  hero.updateMatrixWorld(true)
  limbs.forEach(([l,a,s,k],i)=>{pt.set(0,-.418,-.044).applyMatrix4(k.matrixWorld);let foot=feet[i];foot.position.set(pt.x,.026,pt.z);foot.rotation.order="YXZ";foot.rotation.y=hero.rotation.y;foot.material.opacity=Math.max(0,1-pt.y*3)})
  ink.clearRect(0,0,256,256);ink.lineCap='round';ink.strokeStyle='#1b1924'
@@ -230,25 +351,106 @@ function groundShadow(p){
   ink.beginPath()
   for(let h of [y,end]){
    pt.set(0,h,0).applyMatrix4(part.matrixWorld)
-   ink.lineTo(128+(pt.x-shadow.position.x+pt.y*32/26)*256/7,128+(pt.z-shadow.position.z-pt.y*19/26)*256/7)
+   ink.lineTo(128+(pt.x-shadow.position.x+pt.y*17/16)*256/10,128+(pt.z-shadow.position.z+pt.y*40/16)*256/10)
   }
-  ink.lineWidth=width*256/7;ink.stroke()
+  ink.lineWidth=width*256/10;ink.stroke()
  }
  stroke(body,.89,1.4,.46);stroke(body,1.54,1.83,.34)
  for(let [l,a,s,k,e] of limbs){stroke(l,0,-.415,.18);stroke(k,0,-.41,.16);stroke(a,0,-.294,.16);stroke(e,0,-.34,.13)}
  texture.needsUpdate=true
 }
-let keys={},dx=0,dy=0,yaw=0,pitch=.146,v=0,t=0,last=0,stick,view,mx,my;
+let keys={},dx=0,dy=0,yaw=0,pitch=.157,v=0,t=0,last=0,stick,view,mx,my;
 function leap(){if(hero.position.y===0)v=5}
 onkeydown=e=>{keys[e.code]=1;if(e.code==='Space'&&!e.repeat)leap()};onkeyup=e=>keys[e.code]=0
 jump.onpointerdown=leap
-reset.onclick=()=>{R.shadowMap.needsUpdate=true;hero.position.set(-1.35,0,15);hero.rotation.y=yaw=v=speedNow=stride=0;pitch=.146}
+reset.onclick=()=>{R.shadowMap.needsUpdate=true;hero.position.set(-1.35,0,15);hero.rotation.y=yaw=v=speedNow=stride=0;pitch=.157}
 function move(e){let r=pad.getBoundingClientRect(),x=e.clientX-r.left-55,y=e.clientY-r.top-55,k=Math.max(36,Math.hypot(x,y));dx=x/k;dy=y/k;pad.firstChild.style.transform='translate('+dx*35+'px,'+dy*35+'px)'}
 pad.onpointerdown=e=>{stick=e.pointerId;pad.setPointerCapture(stick);move(e)}
 R.domElement.onpointerdown=e=>{view=e.pointerId;mx=e.clientX;my=e.clientY;R.domElement.setPointerCapture(view)}
 onpointermove=e=>{if(e.pointerId===stick)move(e);if(e.pointerId===view){yaw-=(e.clientX-mx)*.007;pitch=T.MathUtils.clamp(pitch+(e.clientY-my)*.004,-.58,.65);mx=e.clientX;my=e.clientY}}
 onpointerup=onpointercancel=e=>{if(e.pointerId===stick){stick=null;dx=dy=0;pad.firstChild.style.transform=''}if(e.pointerId===view)view=null}
 onblur=()=>{keys={};dx=dy=0;stick=view=null;pad.firstChild.style.transform=''}
+const solar=sun.position.clone().normalize()
+const skyShell=new T.Mesh(new T.SphereGeometry(88,48,24),new T.ShaderMaterial({
+ side:T.BackSide,depthWrite:false,uniforms:{panorama:{value:sky},solar:{value:solar}},
+ vertexShader:`varying vec3 ray;
+ void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec3 ray;
+ uniform sampler2D panorama;
+ uniform vec3 solar;
+ void main(){
+  vec3 d=normalize(ray);
+  float h=max(0.,d.y),dist=length(d-solar);
+  vec2 uv=vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(h*.88+.045,0.,1.))*.31830989+.5);
+  vec3 cloud=texture2D(panorama,uv).rgb;
+  float veil=smoothstep(.04,.77,cloud.r-.25*cloud.b);
+  vec3 col=mix(vec3(1.6,.59,.22),vec3(.055,.185,.39),smoothstep(.0,.68,h));
+  col=mix(col,mix(vec3(1.52,.79,.43),vec3(.32,.33,.41),smoothstep(.22,.75,h)),veil);
+  col*=.67+.55*cloud.b;
+  col+=vec3(1.,.51,.18)*(.19/(.035+dist*dist)+1.4*exp(-20.*dist))*(1.-.33*veil);
+  col+=vec3(15.,10.,5.)*(1.-smoothstep(.012,.017,dist));
+  gl_FragColor=vec4(col,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`
+}))
+skyShell.renderOrder=-10;S.add(skyShell)
+const mirror=new T.PerspectiveCamera(),pool=new T.WebGLRenderTarget(512,320,{type:R.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
+const reflected=new T.Matrix4(),wet={value:0}
+floor.material.onBeforeCompile=shader=>{
+ Object.assign(shader.uniforms,{reflection:{value:pool.texture},reflected:{value:reflected},wet})
+ shader.vertexShader='varying vec3 plaza;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  plaza=(modelMatrix*vec4(transformed,1.)).xyz;
+  #include <project_vertex>`)
+ shader.fragmentShader=`varying vec3 plaza;
+ uniform sampler2D reflection;
+ uniform mat4 reflected;
+ uniform float wet;
+ float hashP(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+ float grainP(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+ return mix(mix(hashP(i),hashP(i+vec2(1,0)),f.x),mix(hashP(i+vec2(0,1)),hashP(i+1.),f.x),f.y);}
+ `+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+ #include <roughnessmap_fragment>
+ vec2 pos=plaza.xz;
+ float rain=smoothstep(.32,.72,.48*grainP(pos*.56)+.3*grainP(pos*1.73)+.16*grainP(pos*6.7)+.06*grainP(pos*38.));
+ diffuseColor.rgb*=mix(.91,.42,rain);
+ roughnessFactor=mix(.65,.115,rain);`).replace('#include <opaque_fragment>',`
+ if(wet>.5){
+ vec4 proj=reflected*vec4(plaza,1.);
+ vec2 coord=proj.xy/proj.w*.5+.5;
+ vec3 wn=inverseTransformDirection(normal,viewMatrix);
+ coord+=wn.xz*vec2(.044,.094)*mix(1.,.23,rain);
+ vec2 off=vec2(.003,.011)*(1.12-rain);
+ vec3 refl=texture2D(reflection,coord).rgb*.4+
+ .15*(texture2D(reflection,coord+off).rgb+texture2D(reflection,coord-off).rgb+
+ texture2D(reflection,coord+vec2(-off.x,off.y)).rgb+texture2D(reflection,coord+vec2(off.x,-off.y)).rgb);
+ float fres=pow(1.-clamp(normalize(cameraPosition-plaza).y,0.,1.),3.);
+ outgoingLight=mix(outgoingLight,refl,(.038+.48*rain)*(.42+.58*fres));
+ }
+ #include <opaque_fragment>`)
+}
+let lastReflection=-1
+function drawPlaza(){
+ // Refresh the low-resolution mirror at most 30 times per second.
+ let now=performance.now()
+ if(high&&(lastReflection<0||now-lastReflection>=32||R.shadowMap.needsUpdate)){
+  lastReflection=now
+  mirror.copy(C);mirror.position.y=-C.position.y;mirror.rotation.x=-C.rotation.x
+  mirror.updateMatrixWorld()
+  reflected.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
+  pool.setSize(Math.min(800,Math.round(320*C.aspect)),320)
+  skyShell.position.copy(mirror.position)
+  floor.visible=shadow.visible=ao.visible=false
+  for(const f of feet)f.visible=false
+  R.setRenderTarget(pool);R.render(S,mirror);R.setRenderTarget(null)
+  floor.visible=shadow.visible=ao.visible=true
+  for(const f of feet)f.visible=true
+ }
+ wet.value=high?1:0
+ skyShell.position.copy(C.position)
+ R.render(S,C)
+}
+
 let previousMotion=true;function frame(ms){
 let dt=Math.min(.06,(ms-last)/1000);last=ms
 let x=dx+!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft),z=dy+!!(keys.KeyS||keys.ArrowDown)-!!(keys.KeyW||keys.ArrowUp),n=Math.hypot(x,z),speed=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(dx,dy)>.8?5.3:2.05)*Math.min(n,1),p=hero.position
@@ -275,11 +477,11 @@ for(let [l,a,s,k,e] of limbs){
 }
 if(stride>.001||p.y||previousMotion||R.shadowMap.needsUpdate)groundShadow(p)
 
-let D=C.aspect<.8?4.75:4.85
+let D=C.aspect<.8?4.4:4.33
 for(let r=.5;r<D;r+=.1){let X=p.x+sin(yaw)*r,Z=p.z+cos(yaw)*r;if(Math.abs(X)>19.38||Z>22.09||Z<(Math.abs(X)<11?-16.45:-22.12)||obstacles.some(([a,b,w,h])=>w===h&&Math.hypot(X-a,Z-b)<w)){D=Math.max(1.65,r);break}}
-C.position.set(p.x+sin(yaw)*D,1.34+p.y*.65+D*.166,p.z+cos(yaw)*D)
+C.position.set(p.x+sin(yaw)*D,1.24+p.y*.65+D*.155,p.z+cos(yaw)*D)
 C.rotation.order='YXZ';C.rotation.set(pitch-.079+Math.min(0,D-4)*.11,yaw,0)
 previousMotion=stride>.001||p.y>0
 R.shadowMap.autoUpdate=false
-R.render(S,C);requestAnimationFrame(frame)}
+drawPlaza();requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
